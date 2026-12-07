@@ -44,6 +44,8 @@ function deriveStatusStep(contact: Contact, now: number): NextStep {
   switch (contact.status) {
     case 'drafted':
       return { label: 'Not sent yet', tone: 'act', rank: 2, action: { kind: 'open', label: 'Send' } };
+    case 'invited':
+      return deriveInviteStep(contact, now);
     case 'replied':
       return { label: 'They replied: agree a time', tone: 'act', rank: 0, action: { kind: 'status', label: 'Meeting booked', status: 'meeting' } };
     case 'meeting':
@@ -58,6 +60,18 @@ function deriveStatusStep(contact: Contact, now: number): NextStep {
       return { label: `${contact.followUpCount ? 'Second follow-up' : 'Follow-up'} ${formatDay(dueAt, { now })}`, tone: 'wait', rank: 4 };
     }
   }
+}
+
+/** Most people accept within days; an invite still open after two weeks rarely gets accepted. */
+const INVITE_STALE_DAYS = 14;
+
+function deriveInviteStep(contact: Contact, now: number): NextStep {
+  if (contact.acceptedAt)
+    return { label: `Accepted ${formatDay(contact.acceptedAt, { now })}: send the first message`, tone: 'due', rank: 1, action: { kind: 'open', label: 'Write' } };
+  const invitedAt = contact.invitedAt ?? contact.sentAt;
+  if (invitedAt && daysSince(invitedAt, now) >= INVITE_STALE_DAYS)
+    return { label: `Not accepted since ${formatDay(invitedAt, { now })}`, tone: 'off', rank: 6 };
+  return { label: `Waiting to accept${invitedAt ? ` (sent ${formatDay(invitedAt, { now })})` : ''}`, tone: 'wait', rank: 4 };
 }
 
 function deriveMeetingStep(contact: Contact, now: number): NextStep {

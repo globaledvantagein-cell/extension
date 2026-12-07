@@ -1,4 +1,4 @@
-import type { ProfileSnapshot } from '../shared/outreach.types';
+import type { OutreachChannel, ProfileSnapshot } from '../shared/outreach.types';
 import type { MessageResult } from './messages';
 
 /** Messages from the side panel to the LinkedIn page (the content script). Read-only: none of them changes the page. */
@@ -8,7 +8,7 @@ export interface TabMessageMap {
     /** unloadedSections: LinkedIn sections still empty because you have not scrolled to them. */
     response: { snapshot?: ProfileSnapshot; hasPosts: boolean; unloadedSections: number };
   };
-  WATCH_DRAFT: { request: { texts: string[] }; response: Record<string, never> };
+  WATCH_DRAFT: { request: { textsByChannel: Partial<Record<OutreachChannel, string | string[]>> }; response: Record<string, never> };
 }
 
 export type TabMessageType = keyof TabMessageMap;

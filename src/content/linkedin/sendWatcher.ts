@@ -1,3 +1,4 @@
+import type { OutreachChannel } from '../../shared/outreach.types';
 import { findComposer, readComposerText, type LinkedInComposer } from './composer';
 
 /**
@@ -9,28 +10,33 @@ const SEND_LABEL_PATTERN = /^(send|send now|send invitation)$/i;
 const MATCHING_PREFIX_LENGTH = 24;
 const ENTER_SEND_CHECK_MS = 700;
 
+/** The versions written for one person, so a Send tells which one went out (note, chat or InMail). */
+export type TextsByChannel = Partial<Record<OutreachChannel, string | string[]>>;
+
 interface WatchedDraft {
   profileUrl: string;
-  texts: string[];
+  textsByChannel: TextsByChannel;
 }
 
 let watchedDraft: WatchedDraft | undefined;
 
-export function watchDraft(profileUrl: string, texts: string[]): void {
-  watchedDraft = { profileUrl, texts: texts.filter(Boolean) };
+export function watchDraft(profileUrl: string, textsByChannel: TextsByChannel): void {
+  watchedDraft = { profileUrl, textsByChannel };
 }
 
 const normalize = (text: string) => text.replace(/\s+/g, ' ').trim().toLowerCase();
 
-function holdsOurDraft(composer: LinkedInComposer, draft: WatchedDraft): boolean {
+/** Which of our versions the box holds, if any (the start of it is enough, after your edits). */
+function findSentChannel(composer: LinkedInComposer, draft: WatchedDraft): OutreachChannel | undefined {
   const typedText = normalize(readComposerText(composer));
-  return draft.texts.some((text) => typedText.includes(normalize(text).slice(0, MATCHING_PREFIX_LENGTH)));
+  const entries = Object.entries(draft.textsByChannel).flatMap(([channel, texts]) => [texts ?? []].flat().filter(Boolean).map((text) => [channel, text] as [OutreachChannel, string]));
+  return entries.find(([, text]) => typedText.includes(normalize(text).slice(0, MATCHING_PREFIX_LENGTH)))?.[0];
 }
 
-export function watchSends(onSent: (profileUrl: string, sentText: string) => void): () => void {
-  const reportSent = (draft: WatchedDraft, sentText: string) => {
+export function watchSends(onSent: (profileUrl: string, sentText: string, channel: OutreachChannel) => void): () => void {
+  const reportSent = (draft: WatchedDraft, sentText: string, channel: OutreachChannel) => {
     watchedDraft = undefined;
-    onSent(draft.profileUrl, sentText);
+    onSent(draft.profileUrl, sentText, channel);
   };
   const handleClick = (event: MouseEvent) => {
     // composedPath reaches into LinkedIn's shadow roots, where event.target is only the host.
@@ -40,8 +46,9 @@ export function watchSends(onSent: (profileUrl: string, sentText: string) => voi
     if (!SEND_LABEL_PATTERN.test(label) && !SEND_LABEL_PATTERN.test(button.getAttribute('aria-label') ?? '')) return;
     const draft = watchedDraft;
     const composer = findComposer();
-    if (!draft || !composer || !readComposerText(composer).trim() || !holdsOurDraft(composer, draft)) return;
-    reportSent(draft, readComposerText(composer));
+    const channel = draft && composer && readComposerText(composer).trim() ? findSentChannel(composer, draft) : undefined;
+    if (!draft || !composer || !channel) return;
+    reportSent(draft, readComposerText(composer), channel);
   };
   // Enter may send or just add a line: it was sent only if the box then empties.
   const handleKey = (event: KeyboardEvent) => {
@@ -49,11 +56,12 @@ export function watchSends(onSent: (profileUrl: string, sentText: string) => voi
     if (!(event.composedPath()[0] as HTMLElement | undefined)?.isContentEditable) return;
     const draft = watchedDraft;
     const composer = findComposer();
-    if (!draft || !composer || !holdsOurDraft(composer, draft)) return;
+    const channel = draft && composer ? findSentChannel(composer, draft) : undefined;
+    if (!draft || !composer || !channel) return;
     const textBefore = readComposerText(composer);
     window.setTimeout(() => {
       if (readComposerText(composer).trim() || watchedDraft !== draft) return;
-      reportSent(draft, textBefore);
+      reportSent(draft, textBefore, channel);
     }, ENTER_SEND_CHECK_MS);
   };
   document.addEventListener('click', handleClick, true);

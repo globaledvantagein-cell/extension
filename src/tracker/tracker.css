@@ -11,7 +11,7 @@
 .pace b { color: var(--ink); font-variant-numeric: tabular-nums; }
 
 /* Today: what needs you, one click to see those people */
-.today { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.today { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; }
 .today-card { text-align: left; background: var(--paper); border: 1px solid var(--line); border-left: 4px solid var(--line); border-radius: var(--radius); padding: 10px 14px; display: flex; flex-direction: column; gap: 1px; cursor: pointer; transition: border-color .15s, box-shadow .15s; }
 .today-card:hover:not(:disabled) { box-shadow: 0 1px 4px rgba(0, 0, 0, .08); }
 .today-card:disabled { cursor: default; opacity: .6; }

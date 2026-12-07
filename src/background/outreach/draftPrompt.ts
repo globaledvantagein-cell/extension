@@ -80,6 +80,10 @@ ${settings.writingSamples.slice(0, 2000)}`
     settings.extraNote ? `The sender also wants this considered: ${settings.extraNote}` : '',
     `Goal: ${goal === 'followUp' ? 'a follow-up (or a reply, if they wrote last)' : 'the first message'}`,
     STAGE_LINES[stage],
+    // They accepted your connection note: the first chat builds on it instead of starting cold.
+    goal === 'first' && contact?.status === 'invited' && (contact.acceptedAt || snapshot.connectionDegree === '1st')
+      ? `Stage: THEY JUST ACCEPTED YOUR CONNECTION REQUEST. Follow the FIRST CHAT AFTER THE ACCEPT rule. Your connection note said:\n${contact.inviteNote || '(no note was kept)'}`
+      : '',
     goal === 'followUp' && contact?.firstMessage ? `Earlier message (sent ${sentDaysAgo} days ago):\n${contact.firstMessage}` : '',
     goal === 'followUp' && earlierConversation
       ? `Conversation so far (read from the open LinkedIn chat, or pasted by the sender; the sender is ${settings.senderName}):\n${earlierConversation}`

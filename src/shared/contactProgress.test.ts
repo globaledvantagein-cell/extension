@@ -50,3 +50,20 @@ describe('meetings and reminders', () => {
     expect(deriveNextStep(person({ sentAt: NOW - 9 * DAY_MS, followUpCount: 2, remindAt: new Date(2027, 0, 15).getTime() }), NOW).label).toBe('Reminder Fri 15 Jan');
   });
 });
+
+describe('connection invites', () => {
+  it('waits for the accept, with the day it was sent', () => {
+    expect(deriveNextStep(person({ status: 'invited', invitedAt: NOW - DAY_MS, sentAt: NOW - DAY_MS }), NOW).label).toBe('Waiting to accept (sent yesterday)');
+  });
+  it('once accepted, the first message is due today', () => {
+    const step = deriveNextStep(person({ status: 'invited', invitedAt: NOW - 3 * DAY_MS, acceptedAt: NOW }), NOW);
+    expect(step.label).toBe('Accepted today: send the first message');
+    expect(isToDoToday(person({ status: 'invited', acceptedAt: NOW }), NOW)).toBe(true);
+  });
+  it('an invite open for two weeks is let go', () => {
+    expect(deriveNextStep(person({ status: 'invited', invitedAt: NOW - 15 * DAY_MS }), NOW).tone).toBe('off');
+  });
+  it('an invite never counts as a follow-up due', () => {
+    expect(deriveNextStep(person({ status: 'invited', invitedAt: NOW - 6 * DAY_MS, sentAt: NOW - 6 * DAY_MS }), NOW).label).toMatch(/^Waiting to accept/);
+  });
+});

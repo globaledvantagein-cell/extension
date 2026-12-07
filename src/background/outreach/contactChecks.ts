@@ -52,6 +52,8 @@ export function checkBeforeWriting({ snapshot, goal, contact, contacts, earlierC
     notInterested: 'They said they are not interested. Writing again may annoy them.',
   };
   if (contact && statusNotices[contact.status]) notices.push(statusNotices[contact.status]!);
+  if (contact?.status === 'invited' && !contact.acceptedAt && snapshot.connectionDegree !== '1st')
+    notices.push('Your connection request is still waiting for them to accept. Wait for it: once they accept, Write gives you the first chat message.');
 
   if (goal === 'followUp') {
     const hasEarlier = Boolean(contact?.firstMessage || earlierConversation?.trim());

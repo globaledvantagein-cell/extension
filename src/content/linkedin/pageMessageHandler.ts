@@ -21,8 +21,8 @@ const PAGE_HANDLERS: PageHandlerMap = {
       unloadedSections: countUnloadedSections(),
     };
   },
-  WATCH_DRAFT: async ({ texts }) => {
-    watchDraft(location.href, texts);
+  WATCH_DRAFT: async ({ textsByChannel }) => {
+    watchDraft(location.href, textsByChannel);
     return {};
   },
 };
@@ -55,8 +55,8 @@ export function startLinkedInPage(context: ContentScriptContext): void {
   };
   chrome.runtime.onMessage.addListener(handleMessage);
   const onSentListeners = new Set<() => void>();
-  const stopWatching = watchSends((profileUrl, text) => {
-    void sendRuntimeMessage('MARK_SENT', { profileUrl, text })
+  const stopWatching = watchSends((profileUrl, text, channel) => {
+    void sendRuntimeMessage('MARK_SENT', { profileUrl, text, channel })
       .then(() => onSentListeners.forEach((listener) => listener()))
       .catch(() => undefined);
   });

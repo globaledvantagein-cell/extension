@@ -52,12 +52,17 @@ export type OutreachGoal = 'first' | 'followUp';
  */
 export type OutreachChannel = 'chat' | 'inmail' | 'invitation';
 
-export type ContactStatus = 'drafted' | 'sent' | 'replied' | 'meeting' | 'onboarded' | 'notInterested';
+/**
+ * The path with someone: drafted → invited (connection note sent, waiting to accept) → sent (first
+ * chat after they accepted, or a direct message) → follow-ups → replied → meeting → onboarded.
+ */
+export type ContactStatus = 'drafted' | 'invited' | 'sent' | 'replied' | 'meeting' | 'onboarded' | 'notInterested';
 
-export const CONTACT_STATUSES: ContactStatus[] = ['drafted', 'sent', 'replied', 'meeting', 'onboarded', 'notInterested'];
+export const CONTACT_STATUSES: ContactStatus[] = ['drafted', 'invited', 'sent', 'replied', 'meeting', 'onboarded', 'notInterested'];
 
 export const CONTACT_STATUS_LABELS: Record<ContactStatus, string> = {
   drafted: 'Drafted',
+  invited: 'Invite sent',
   sent: 'Sent',
   replied: 'Replied',
   meeting: 'Meeting booked',
@@ -76,6 +81,10 @@ export interface ContactChanges {
   meetingAt?: number;
   /** A day you want to be reminded about them (0 clears it). */
   remindAt?: number;
+  /** Seen as a 1st-degree connection after your invite (0 clears it). */
+  acceptedAt?: number;
+  /** When your connection request went out. */
+  invitedAt?: number;
 }
 
 /** One person you wrote to, kept so you never message someone twice by accident. */
@@ -99,6 +108,11 @@ export interface Contact {
   meetingAt?: number;
   /** A day you asked to be reminded about them. */
   remindAt?: number;
+  /** When your connection request went out, and its note (the first chat must not repeat it). */
+  invitedAt?: number;
+  inviteNote?: string;
+  /** When the extension first saw them as a 1st-degree connection after your invite. */
+  acceptedAt?: number;
 }
 
 export interface OutreachDrafts {

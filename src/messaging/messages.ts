@@ -1,4 +1,4 @@
-import type { Contact, ContactChanges, ContactStatus, OutreachDrafts, OutreachGoal, ProfileDigest, ProfileSnapshot } from '../shared/outreach.types';
+import type { Contact, ContactChanges, ContactStatus, OutreachDrafts, OutreachChannel, OutreachGoal, ProfileDigest, ProfileSnapshot } from '../shared/outreach.types';
 import type { SavedDraft } from '../storage/savedDrafts.repository';
 
 /** Every message between the LinkedIn page, the settings page and the background, with its reply. */
@@ -19,7 +19,7 @@ export interface MessageMap {
     response: { drafts: OutreachDrafts; contact: Contact; notices: string[] };
   };
   GET_CONTACT: { request: { profileUrl: string }; response: { contact?: Contact; savedDraft?: SavedDraft } };
-  MARK_SENT: { request: { profileUrl: string; text: string }; response: { contact?: Contact } };
+  MARK_SENT: { request: { profileUrl: string; text: string; channel?: OutreachChannel }; response: { contact?: Contact } };
   UPDATE_CONTACT: {
     request: { contactId: string } & ContactChanges;
     response: { contact?: Contact };

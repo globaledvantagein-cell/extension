@@ -18,3 +18,13 @@ describe('status choices', () => {
     expect(toContactChanges('followUp1', person({ followUpCount: 1 }), 99)).toEqual({ status: 'sent', followUpCount: 1 });
   });
 });
+
+describe('invite choices', () => {
+  it('shows invited and accepted as their own steps', () => {
+    expect(deriveStatusChoice(person({ status: 'invited' }))).toBe('invited');
+    expect(deriveStatusChoice(person({ status: 'invited', acceptedAt: 5 }))).toBe('accepted');
+  });
+  it('the first chat after an invite starts its own follow-up timer', () => {
+    expect(toContactChanges('sent', person({ status: 'invited', sentAt: 1, acceptedAt: 5 }), 99)).toEqual({ status: 'sent', followUpCount: 0, sentAt: 99 });
+  });
+});

@@ -28,7 +28,7 @@ const HANDLERS: HandlerMap = {
     const [contact, savedDraft] = await Promise.all([findContact(profileId), loadSavedDraft(profileId)]);
     return { contact, savedDraft };
   },
-  MARK_SENT: async ({ profileUrl, text }) => ({ contact: await markContactSent(requireProfileId(profileUrl), text) }),
+  MARK_SENT: async ({ profileUrl, text, channel }) => ({ contact: await markContactSent(requireProfileId(profileUrl), text, channel) }),
   UPDATE_CONTACT: async ({ contactId, ...changes }) => ({ contact: await updateContact(contactId, changes) }),
   TEST_KEYS: async () => ({ results: await testKeys() }),
   GET_AI_STATUS: async () => ({ usage: await usageToday(), attempts: await loadAttempts() }),

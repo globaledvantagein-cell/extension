@@ -25,11 +25,13 @@ export function countDueToday(contacts: Contact[], now = Date.now()): number {
 /** One line per kind, e.g. "2 replies to answer · 3 follow-ups due · Meeting with Hiromi Kuehn today 14:00". */
 export function deriveTodaySummary(contacts: Contact[], now = Date.now()): string {
   const replies = contacts.filter((contact) => contact.status === 'replied').length;
+  const accepted = contacts.filter((contact) => contact.status === 'invited' && contact.acceptedAt).length;
   const followUps = contacts.filter((contact) => isFollowUpDue(contact, now)).length;
   const reminders = contacts.filter((contact) => contact.remindAt && calendarDaysFrom(contact.remindAt, now) <= 0 && contact.status !== 'onboarded' && contact.status !== 'notInterested').length;
   const meetings = contacts.filter((contact) => contact.status === 'meeting' && contact.meetingAt && calendarDaysFrom(contact.meetingAt, now) === 0);
   return [
     replies ? `${replies} ${replies === 1 ? 'reply' : 'replies'} to answer` : '',
+    accepted ? `${accepted} accepted your invite` : '',
     followUps ? `${followUps} follow-up${followUps === 1 ? '' : 's'} due` : '',
     reminders ? `${reminders} reminder${reminders === 1 ? '' : 's'}` : '',
     ...meetings.map((contact) => `Meeting with ${contact.personName} ${formatDay(contact.meetingAt!, { withTime: true, now })}`),

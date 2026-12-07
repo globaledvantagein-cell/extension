@@ -79,7 +79,7 @@ export function createDraftsCard(
   elements.tabButtons.forEach((button) => button.addEventListener('click', () => showTab(button.dataset.tab as DraftTab)));
   elements.draftBox.addEventListener('input', () => {
     texts[activeTab] = elements.draftBox.value;
-    watchDraft(location.href, Object.values(texts));
+    watchDraft(location.href, { ...texts });
     updateCount();
   });
   elements.rewriteButtons.forEach((button) =>
@@ -116,7 +116,7 @@ export function createDraftsCard(
       texts.invitation = written.invitationNote;
       elements.subjectInput.value = written.subject;
       // So a Send you make yourself, after pasting, is noticed and saved.
-      watchDraft(location.href, [...Object.values(texts), written.chatAlternative]);
+      watchDraft(location.href, { ...texts, chat: [texts.chat, written.chatAlternative] });
       elements.result.hidden = false;
       showWhy(written);
       showTab(tab);

@@ -58,20 +58,36 @@ export function mountOutreachWidget(context: ContentScriptContext, onSent: (list
     elements.optionsSummary.textContent = `Message: ${nextGoal === 'followUp' ? 'follow-up or reply' : 'first message'}`;
     refreshHint();
   };
+  /** Read-only: you invited them, and LinkedIn now shows them as 1st: they accepted. */
+  function noticeAcceptance(connectionDegree: string | undefined) {
+    if (contact?.status !== 'invited' || contact.acceptedAt || connectionDegree !== '1st') return;
+    contact = { ...contact, acceptedAt: Date.now() };
+    void sendRuntimeMessage('UPDATE_CONTACT', { contactId: contact.id, acceptedAt: contact.acceptedAt }).catch(() => undefined);
+  }
   /** Says exactly what Write will do, from what is on the screen right now (never stale). */
   function refreshHint() {
     const firstName = deriveFirstName(personName()) || 'them';
     elements.title.textContent = firstName === 'them' ? 'Invite' : `Invite ${firstName}`;
     const chat = readChat();
+    const connectionDegree = readProfileSnapshot()?.connectionDegree;
+    noticeAcceptance(connectionDegree);
     // Your open chat with them decides it, unless you chose yourself.
     if (!hasChosenGoal && goal !== 'followUp' && (chat || (contact?.sentAt && contact.status === 'sent'))) return setGoal('followUp');
-    const status = contact ? `${CONTACT_STATUS_LABELS[contact.status]}${contact.sentAt ? `, sent ${Math.floor((Date.now() - contact.sentAt) / DAY_MS)} day(s) ago` : ''}. ` : '';
+    const daysAgo = (timestamp: number) => Math.floor((Date.now() - timestamp) / DAY_MS);
+    const status = contact ? `${CONTACT_STATUS_LABELS[contact.status]}${contact.sentAt ? `, sent ${daysAgo(contact.sentAt)} day(s) ago` : ''}. ` : '';
     const needsPaste = goal === 'followUp' && !chat && !contact?.firstMessage;
     elements.earlierInput.hidden = !needsPaste;
     if (needsPaste) elements.options.open = true;
+    const isInvited = contact?.status === 'invited';
     elements.hint.textContent =
       goal === 'first'
-        ? `${status}Reads ${firstName}'s profile and the web, writes a first message for you to paste.`
+        ? isInvited && contact?.acceptedAt
+          ? `${firstName} accepted your invite. Writes your first chat message: a short thanks for connecting, then the meeting ask (your note is not repeated).`
+          : isInvited
+            ? `Invite sent ${daysAgo(contact!.invitedAt ?? contact!.sentAt ?? Date.now())} day(s) ago, waiting for ${firstName} to accept. Once they accept, Write gives you the first chat message.`
+            : connectionDegree && connectionDegree !== '1st'
+              ? `${firstName} is not a connection yet: you get a connection note (no meeting ask). After they accept, Write gives you the first chat message.`
+              : `${status}Reads ${firstName}'s profile and the web, writes a first message for you to paste.`
         : chat
           ? `${status}Your chat with ${firstName} is open (${chat.messageCount} messages; ${chat.lastFrom === 'them' ? `${firstName} wrote last, so you get a reply` : 'you wrote last, so you get a follow-up'}).`
           : contact?.firstMessage
@@ -159,7 +175,8 @@ export function mountOutreachWidget(context: ContentScriptContext, onSent: (list
     }),
   );
   elements.sentButton.addEventListener('click', async () => {
-    const reply = await sendRuntimeMessage('MARK_SENT', { profileUrl: location.href, text: card.currentText() }).catch(() => undefined);
+    // The tab on screen says what you sent: a connection note makes them "Invite sent".
+    const reply = await sendRuntimeMessage('MARK_SENT', { profileUrl: location.href, text: card.currentText(), channel: card.activeTab() }).catch(() => undefined);
     contact = reply?.contact ?? contact;
     refreshHint();
     showState('Saved as sent ✓ (side panel → People)');
@@ -205,8 +222,10 @@ export function mountOutreachWidget(context: ContentScriptContext, onSent: (list
           contact = reply.contact;
           // The last message written for them, kept across refreshes: no need to write it again.
           const saved = reply.savedDraft;
-          if (saved && profileId === shownProfileId && !isWriting) {
-            const connectionDegree = readProfileSnapshot()?.connectionDegree;
+          const connectionDegree = readProfileSnapshot()?.connectionDegree;
+          // After they accept your invite, the saved draft is the old note: the first chat is next.
+          const isAcceptedSinceSaved = contact?.status === 'invited' && (connectionDegree === '1st' || Boolean(contact.acceptedAt));
+          if (saved && profileId === shownProfileId && !isWriting && !isAcceptedSinceSaved) {
             card.show(saved.drafts, saved.goal === 'followUp' ? 'chat' : deriveDefaultTab(connectionDegree));
             showNotices(saved.notices);
             showState(`Written ${formatWhen(saved.savedAt)}. Press Write again for a new one.`);

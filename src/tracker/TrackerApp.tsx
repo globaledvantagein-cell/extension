@@ -15,11 +15,12 @@ const DAY_MS = 86_400_000;
 const PAGE_SIZE = 50;
 
 /** Where people are, as tabs. "To do" is everyone who needs you today. */
-const VIEWS = ['todo', 'followUp', 'waiting', 'replied', 'meeting', 'onboarded', 'drafted', 'closed', 'all'] as const;
+const VIEWS = ['todo', 'followUp', 'invited', 'waiting', 'replied', 'meeting', 'onboarded', 'drafted', 'closed', 'all'] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_LABELS: Record<View, string> = {
   todo: 'To do',
   followUp: 'Follow-up due',
+  invited: 'Invites',
   waiting: 'Waiting',
   replied: 'Replied',
   meeting: 'Meetings',
@@ -52,7 +53,7 @@ function matchesView(contact: Contact, view: View): boolean {
     case 'waiting':
       return contact.status === 'sent' && !isFollowUpDue(contact) && nextStep.tone !== 'off';
     case 'closed':
-      return contact.status === 'notInterested' || (contact.status === 'sent' && nextStep.tone === 'off');
+      return contact.status === 'notInterested' || ((contact.status === 'sent' || contact.status === 'invited') && nextStep.tone === 'off');
     default:
       return contact.status === view;
   }
@@ -335,6 +336,7 @@ export default function TrackerApp() {
   const todayCards: { view: View; label: string; help: string; count: number; tone: string }[] = [
     { view: 'replied', label: 'Replies to answer', help: 'Agree a time with them', count: countView('replied'), tone: 'accent' },
     { view: 'followUp', label: 'Follow-ups due', help: '5 days without an answer', count: countView('followUp'), tone: 'warn' },
+    { view: 'invited', label: 'Accepted invites', help: 'Send them the first message', count: contacts.filter((contact) => contact.status === 'invited' && contact.acceptedAt).length, tone: 'warn' },
     { view: 'meeting', label: 'Meetings', help: meetingsToday ? `${meetingsToday} today` : 'Booked, then onboard', count: countView('meeting'), tone: 'accent' },
     { view: 'drafted', label: 'Written, not sent', help: 'Open and send, or remove', count: countView('drafted'), tone: '' },
   ];

@@ -1,4 +1,4 @@
-import type { Contact, ContactChanges } from '../shared/outreach.types';
+import type { Contact, ContactChanges, OutreachChannel } from '../shared/outreach.types';
 import { loadValue, saveValue, STORAGE_KEYS } from './storageKeys';
 
 type ContactsById = Record<string, Contact>;
@@ -25,20 +25,35 @@ export async function saveDraftedContact(draft: Omit<Contact, 'status' | 'drafte
   return contact;
 }
 
-/** You pressed Send: the first send keeps its text for later follow-ups; later sends count as follow-ups. */
-export async function markContactSent(contactId: string, sentText: string): Promise<Contact | undefined> {
+/**
+ * You pressed Send. A connection note makes them "Invite sent" (waiting to accept). A chat or
+ * InMail is the first message (kept for later follow-ups), or a follow-up when one went before.
+ */
+export async function markContactSent(contactId: string, sentText: string, channel: OutreachChannel = 'chat', now = Date.now()): Promise<Contact | undefined> {
   const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
   const contact = contactsById[contactId];
   if (!contact) return undefined;
-  // A follow-up when we sent before, or when you wrote to them before the extension (earlier chat kept).
-  const isFollowUp = Boolean(contact.sentAt || contact.firstMessage);
-  contactsById[contactId] = {
-    ...contact,
-    status: contact.status === 'drafted' ? 'sent' : contact.status,
-    sentAt: Date.now(),
-    firstMessage: contact.firstMessage ?? sentText,
-    followUpCount: contact.followUpCount + (isFollowUp ? 1 : 0),
-  };
+  if (channel === 'invitation') {
+    contactsById[contactId] = {
+      ...contact,
+      status: contact.status === 'drafted' ? 'invited' : contact.status,
+      // Counts against the weekly pace, like any send.
+      sentAt: now,
+      invitedAt: now,
+      inviteNote: sentText,
+    };
+  } else {
+    // A follow-up when a chat went before, or when you wrote to them before the extension (earlier
+    // chat kept). The first chat after an accepted invite is the first message, not a follow-up.
+    const isFollowUp = contact.status !== 'invited' && Boolean(contact.sentAt || contact.firstMessage);
+    contactsById[contactId] = {
+      ...contact,
+      status: contact.status === 'drafted' || contact.status === 'invited' ? 'sent' : contact.status,
+      sentAt: now,
+      firstMessage: contact.firstMessage ?? sentText,
+      followUpCount: contact.followUpCount + (isFollowUp ? 1 : 0),
+    };
+  }
   await saveValue(STORAGE_KEYS.CONTACTS, contactsById);
   return contactsById[contactId];
 }
