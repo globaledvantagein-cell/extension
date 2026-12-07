@@ -1,7 +1,7 @@
 import React from 'react';
 import { DAILY_SAFE_LIMIT, WEEKLY_SAFE_LIMIT } from '../../background/outreach/contactChecks';
 import type { Contact } from '../../shared/outreach.types';
-import { deriveLastActivityAt, deriveNextStep, formatWhen } from '../contactProgress';
+import { deriveLastActivityAt, deriveNextStep, formatWhen } from '../../shared/contactProgress';
 import { openInCurrentTab } from '../hooks/useActiveTab';
 import { isFollowUpDue } from '../hooks/useContacts';
 

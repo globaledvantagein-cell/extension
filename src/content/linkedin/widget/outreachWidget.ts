@@ -2,6 +2,7 @@ import type { ContentScriptContext } from 'wxt/client';
 import { sendRuntimeMessage } from '../../../messaging/messages';
 import { extractProfileId, isActivityPage } from '../../../shared/linkedinProfileId';
 import { CONTACT_STATUS_LABELS, type Contact, type OutreachGoal } from '../../../shared/outreach.types';
+import { formatWhen } from '../../../shared/contactProgress';
 import { deriveFirstName } from '../../../shared/personName';
 import { readOpenConversation } from '../readConversation';
 import { readProfileSnapshot } from '../readProfile';
@@ -30,6 +31,8 @@ export function mountOutreachWidget(context: ContentScriptContext, onSent: (list
   let shownProfileId: string | undefined;
   let quickLabelTimer: number | undefined;
   let isWriting = false;
+  /** The card shows the message saved for this person (before any new write). */
+  let isShowingSavedDraft = false;
 
   const personName = () => readProfileSnapshot()?.personName || contact?.personName || '';
   const readChat = () => readOpenConversation(personName());
@@ -113,6 +116,7 @@ export function mountOutreachWidget(context: ContentScriptContext, onSent: (list
       // A follow-up or reply goes where you already talk; a first message to a non-connection is a note.
       const defaultTab = request.goal === 'followUp' && (chat || connectionDegree === '1st') ? 'chat' : deriveDefaultTab(connectionDegree);
       card.show(reply.drafts, request.previousMessage ? card.activeTab() : defaultTab);
+      isShowingSavedDraft = false;
       showNotices(reply.notices);
       contact = reply.contact;
       elements.writeButton.textContent = 'Write again';
@@ -134,6 +138,12 @@ export function mountOutreachWidget(context: ContentScriptContext, onSent: (list
   elements.quickButton.addEventListener('click', async () => {
     setOpen(true);
     if (isWriting) return;
+    // A saved message is already on the card: copy it instead of spending a new AI call.
+    if (isShowingSavedDraft) {
+      const isCopied = await card.copyActive();
+      setQuickLabel(isCopied ? 'Copied ✓ paste it' : 'Write invite', isCopied);
+      return;
+    }
     elements.quickButton.disabled = true;
     setQuickLabel('Writing…');
     const reply = await write({ goal });
@@ -179,6 +189,7 @@ export function mountOutreachWidget(context: ContentScriptContext, onSent: (list
     if (!profileId) return;
     if (profileId !== shownProfileId) {
       shownProfileId = profileId;
+      isShowingSavedDraft = false;
       contact = undefined;
       hasChosenGoal = false;
       card.reset();
@@ -192,6 +203,17 @@ export function mountOutreachWidget(context: ContentScriptContext, onSent: (list
       void sendRuntimeMessage('GET_CONTACT', { profileUrl: location.href })
         .then((reply) => {
           contact = reply.contact;
+          // The last message written for them, kept across refreshes: no need to write it again.
+          const saved = reply.savedDraft;
+          if (saved && profileId === shownProfileId && !isWriting) {
+            const connectionDegree = readProfileSnapshot()?.connectionDegree;
+            card.show(saved.drafts, saved.goal === 'followUp' ? 'chat' : deriveDefaultTab(connectionDegree));
+            showNotices(saved.notices);
+            showState(`Written ${formatWhen(saved.savedAt)}. Press Write again for a new one.`);
+            elements.writeButton.textContent = 'Write again';
+            setQuickLabel('Copy message');
+            isShowingSavedDraft = true;
+          }
           refreshHint();
         })
         .catch(() => undefined);

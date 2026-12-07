@@ -1,6 +1,7 @@
 import type { MessageMap, MessageResult, MessageType, RuntimeMessage } from '../messaging/messages';
 import { extractProfileId } from '../shared/linkedinProfileId';
 import { findContact, markContactSent, updateContact } from '../storage/contacts.repository';
+import { loadSavedDraft } from '../storage/savedDrafts.repository';
 import { loadAttempts } from './ai/attemptLog';
 import { testKeys } from './ai/keyTest';
 import { usageToday } from './ai/usageTracker';
@@ -23,10 +24,12 @@ const HANDLERS: HandlerMap = {
   DRAFT_OUTREACH: (payload) => draftOutreach(payload),
   GET_CONTACT: async ({ profileUrl }) => {
     const profileId = extractProfileId(profileUrl);
-    return { contact: profileId ? await findContact(profileId) : undefined };
+    if (!profileId) return {};
+    const [contact, savedDraft] = await Promise.all([findContact(profileId), loadSavedDraft(profileId)]);
+    return { contact, savedDraft };
   },
   MARK_SENT: async ({ profileUrl, text }) => ({ contact: await markContactSent(requireProfileId(profileUrl), text) }),
-  UPDATE_CONTACT: async ({ contactId, status, note }) => ({ contact: await updateContact(contactId, { status, note }) }),
+  UPDATE_CONTACT: async ({ contactId, ...changes }) => ({ contact: await updateContact(contactId, changes) }),
   TEST_KEYS: async () => ({ results: await testKeys() }),
   GET_AI_STATUS: async () => ({ usage: await usageToday(), attempts: await loadAttempts() }),
   GET_SITE_FACTS: async ({ shouldRefresh }) => {

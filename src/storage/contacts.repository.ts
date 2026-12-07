@@ -1,4 +1,4 @@
-import type { Contact, ContactStatus } from '../shared/outreach.types';
+import type { Contact, ContactChanges } from '../shared/outreach.types';
 import { loadValue, saveValue, STORAGE_KEYS } from './storageKeys';
 
 type ContactsById = Record<string, Contact>;
@@ -45,7 +45,7 @@ export async function markContactSent(contactId: string, sentText: string): Prom
 
 export async function updateContact(
   contactId: string,
-  changes: { status?: ContactStatus; note?: string },
+  changes: ContactChanges,
 ): Promise<Contact | undefined> {
   const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
   const contact = contactsById[contactId];
@@ -66,9 +66,12 @@ function pickDefined<TObject extends object>(source: TObject): Partial<TObject> 
 }
 
 /** One write for many people, so a bulk change never loses an edit to a race. */
-export async function updateContacts(contactIds: string[], changes: { status?: ContactStatus }): Promise<void> {
+export async function updateContacts(contactIds: string[], changes: ContactChanges | ((contact: Contact) => ContactChanges)): Promise<void> {
   const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
-  for (const contactId of contactIds) if (contactsById[contactId]) contactsById[contactId] = { ...contactsById[contactId], ...pickDefined(changes) };
+  for (const contactId of contactIds) {
+    const contact = contactsById[contactId];
+    if (contact) contactsById[contactId] = { ...contact, ...pickDefined(typeof changes === 'function' ? changes(contact) : changes) };
+  }
   await saveValue(STORAGE_KEYS.CONTACTS, contactsById);
 }
 

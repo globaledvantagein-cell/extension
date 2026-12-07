@@ -1,6 +1,7 @@
 import { extractProfileId, toProfileUrl } from '../../shared/linkedinProfileId';
 import type { Contact, OutreachDrafts, OutreachGoal, ProfileDigest, ProfileSnapshot } from '../../shared/outreach.types';
 import { findContact, loadContacts, saveDraftedContact } from '../../storage/contacts.repository';
+import { saveSavedDraft } from '../../storage/savedDrafts.repository';
 import { loadSettings } from '../../storage/settings.repository';
 import { generateText } from '../ai/geminiClient';
 import { loadSiteFacts } from '../site/siteFacts';
@@ -102,5 +103,6 @@ Your previous reply was not valid JSON. Reply with the JSON object only.`, { pur
       ? { firstMessage: input.earlierConversation.slice(-1500) }
       : {}),
   });
+  await saveSavedDraft(profileId, { drafts, notices, goal: input.goal, savedAt: Date.now() });
   return { drafts, contact, notices };
 }

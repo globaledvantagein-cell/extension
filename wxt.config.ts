@@ -7,7 +7,7 @@ export default defineConfig({
     short_name: 'EJG Outreach',
     description:
       'Reads a LinkedIn profile, looks the business up on the web and writes a personal message asking for a short call. You press Send.',
-    permissions: ['storage', 'sidePanel', 'scripting'],
+    permissions: ['storage', 'sidePanel', 'scripting', 'alarms', 'notifications'],
     host_permissions: [
       'https://www.linkedin.com/*',
       'https://generativelanguage.googleapis.com/*',

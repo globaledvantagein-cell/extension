@@ -11,6 +11,8 @@ export const STORAGE_KEYS = {
   USAGE: 'ejgOutreach.usage.v1',
   ATTEMPT_LOG: 'ejgOutreach.attemptLog.v1',
   MODEL_TURNS: 'ejgOutreach.modelTurns.v1',
+  SAVED_DRAFTS: 'ejgOutreach.savedDrafts.v1',
+  REMINDER_DAY: 'ejgOutreach.reminderDay.v1',
 } as const;
 
 export async function loadValue<TValue>(key: string, fallback: TValue): Promise<TValue> {

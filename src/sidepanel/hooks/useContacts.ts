@@ -18,18 +18,4 @@ export function useContacts(): Contact[] {
   return contacts;
 }
 
-const DAY_MS = 86_400_000;
-export const FOLLOW_UP_AFTER_DAYS = 5;
-const MAX_FOLLOW_UPS = 2;
-
-export const daysSince = (timestamp: number) => Math.max(0, Math.floor((Date.now() - timestamp) / DAY_MS));
-
-/** Sent, no answer for 5 days or more, and fewer than two follow-ups so far. */
-export function isFollowUpDue(contact: Contact): boolean {
-  return (
-    contact.status === 'sent' &&
-    Boolean(contact.sentAt) &&
-    daysSince(contact.sentAt!) >= FOLLOW_UP_AFTER_DAYS &&
-    contact.followUpCount < MAX_FOLLOW_UPS
-  );
-}
+export { daysSince, FOLLOW_UP_AFTER_DAYS, isFollowUpDue } from '../../shared/contactTiming';

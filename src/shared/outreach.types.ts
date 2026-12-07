@@ -65,6 +65,19 @@ export const CONTACT_STATUS_LABELS: Record<ContactStatus, string> = {
   notInterested: 'Not interested',
 };
 
+/** What you can change on a person by hand (status, follow-ups you sent, a note). */
+export interface ContactChanges {
+  status?: ContactStatus;
+  note?: string;
+  followUpCount?: number;
+  /** When the last message went out: a follow-up marked by hand restarts the follow-up timer. */
+  sentAt?: number;
+  /** The meeting you agreed on (0 clears it). */
+  meetingAt?: number;
+  /** A day you want to be reminded about them (0 clears it). */
+  remindAt?: number;
+}
+
 /** One person you wrote to, kept so you never message someone twice by accident. */
 export interface Contact {
   /** linkedin.com/in/<slug>, lower case. */
@@ -82,6 +95,10 @@ export interface Contact {
   /** The first message as sent, so a follow-up can build on it. */
   firstMessage?: string;
   note?: string;
+  /** The meeting you agreed on: shown in the tracker and reminded on the day. */
+  meetingAt?: number;
+  /** A day you asked to be reminded about them. */
+  remindAt?: number;
 }
 
 export interface OutreachDrafts {
