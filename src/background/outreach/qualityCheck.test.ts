@@ -4,7 +4,7 @@ import { findDraftProblems } from './qualityCheck';
 const GOOD_CHAT =
   'Hi Maria, your post about registering on Kitafinder+ the week of the Anmeldung was the clearest advice on Munich Kitas I have read.\n\nI run a job site for people moving here, many of them with kids.\n\nWould you be open to a short online meeting? I could do tomorrow or Wednesday.\n\nAshish';
 const GOOD_INMAIL = `Hello Maria,\n\n${GOOD_CHAT.replace('Hi Maria, ', '')}`;
-const good = { chatMessage: GOOD_CHAT, inmailBody: GOOD_INMAIL, invitationNote: 'Hi Maria, your Kitafinder+ tip for Munich families was spot on. Could we have a short call next week?', subject: 'Your Kita advice for Munich families' };
+const good = { chatMessage: GOOD_CHAT, inmailBody: GOOD_INMAIL, invitationNote: 'Hi Maria, your Kitafinder+ tip for Munich families was spot on. I run a job site for people moving here, glad to connect.', subject: 'Your Kita advice for Munich families' };
 
 describe('findDraftProblems', () => {
   it('passes a specific, plain message that ends with the ask', () => {
@@ -75,5 +75,16 @@ describe('ongoing conversations', () => {
   it('still flags "listing" as a pitch in a first message', () => {
     const text = 'Hi Hiromi, would a listing for Zelkova Partners interest you?\n\nAshish';
     expect(findDraftProblems({ chatMessage: text, inmailBody: text, invitationNote: '', subject: 'x', company: 'Zelkova Partners' }).some((problem) => problem.includes('listing'))).toBe(true);
+  });
+});
+
+describe('connection note', () => {
+  it('flags a meeting ask in the note', () => {
+    const note = 'Hi Jen, your German style CV template is very practical. I run a job site for people moving to Germany. Open to a short online meet tomorrow or Wednesday?';
+    expect(findDraftProblems({ ...good, invitationNote: note }).some((problem) => problem.startsWith('invitationNote: no meeting ask'))).toBe(true);
+  });
+  it('passes a note that only earns the accept', () => {
+    const note = 'Hi Jen, your German style CV template is very practical, especially the part on what to leave out. I run a job site for people moving to Germany and would be glad to connect.';
+    expect(findDraftProblems({ ...good, invitationNote: note }).filter((problem) => problem.startsWith('invitationNote'))).toEqual([]);
   });
 });

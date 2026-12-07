@@ -30,7 +30,9 @@ const findSalesWord = (text: string, isOngoing: boolean) =>
   (isOngoing ? text.replace(/\blisting\b/gi, '') : text).match(SALES_WORDS)?.[0];
 
 /** After the listing form, a meet is only offered for questions: no day is proposed for them. */
-const FIXED_DAYS_PATTERN = /\b(today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|this week|next week)\b/i;
+/** A connection note only earns the "Accept": the meeting is asked for in the chat afterwards. */
+const MEETING_ASK_PATTERN = /\b(meet|meeting|call|coffee|zoom|google meet|catch up|\d+ ?min(ute)?s?)\b/i;
+const FIXED_DAYS_PATTERN =/\b(today|tonight|tomorrow|monday|tuesday|wednesday|thursday|friday|saturday|sunday|this week|next week)\b/i;
 
 export interface QualityOptions {
   /** You already talk with them (an open chat was read). */
@@ -102,6 +104,8 @@ export function findDraftProblems(
   const note = drafts.invitationNote;
   if (note.length > INVITATION_NOTE_LIMIT) problems.push(`invitationNote: ${note.length} characters; it must be under 190.`);
   if (GENERIC_OPENERS.test(note) || SALES_WORDS.test(note)) problems.push('invitationNote: no generic or sales wording.');
+  if (MEETING_ASK_PATTERN.test(note) || FIXED_DAYS_PATTERN.test(note))
+    problems.push('invitationNote: no meeting ask and no days in a connection note. Keep the reaction and who the sender is, and end with "glad to connect"; the meeting is asked for in the chat after they accept.');
   if (findSalesWord(drafts.subject, isOngoing)) problems.push('subject: make it about their work, not a pitch.');
   return problems;
 }

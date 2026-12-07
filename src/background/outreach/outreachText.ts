@@ -36,7 +36,7 @@ export function removeChatSignOff(text: string, senderName: string): string {
 }
 
 /**
- * A connection note must fit LinkedIn's 200 characters. The ask is the last sentence and must
+ * A connection note must fit LinkedIn's 200 characters. The closing line is the last sentence and must
  * survive, so middle sentences go first; only then is the text cut at a sentence or word.
  */
 export function fitInvitationNote(note: string): string {

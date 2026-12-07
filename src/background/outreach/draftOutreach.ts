@@ -82,11 +82,11 @@ Your previous reply was not valid JSON. Reply with the JSON object only.`, { pur
     }
   }
   const drafts: OutreachDrafts = { ...parsed, research };
-  // Follow-ups and replies go into a chat you already have: no signed name under them.
-  if (qualityOptions.isOngoing) {
-    drafts.chatMessage = removeChatSignOff(drafts.chatMessage, settings.senderName);
-    if (drafts.chatAlternative) drafts.chatAlternative = removeChatSignOff(drafts.chatAlternative, settings.senderName);
-  }
+  // LinkedIn shows your name and photo next to chats and connection notes: no signed name under them.
+  // Only the InMail, which reads like an email, keeps its sign-off.
+  drafts.chatMessage = removeChatSignOff(drafts.chatMessage, settings.senderName);
+  if (drafts.chatAlternative) drafts.chatAlternative = removeChatSignOff(drafts.chatAlternative, settings.senderName);
+  drafts.invitationNote = removeChatSignOff(drafts.invitationNote, settings.senderName);
   if (!drafts.isGoodFit)
     notices.push(`Probably not a fit: ${drafts.fitReason || 'they do not seem to help people moving to Germany.'}`);
   if (!research) notices.push('Nothing was found about their business on the web, so the message uses their profile only.');
