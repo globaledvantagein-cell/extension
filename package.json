@@ -1,0 +1,28 @@
+{
+  "name": "ejg-outreach",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Reads a LinkedIn profile, researches the business and writes a personal message asking for a short call, so we can onboard service providers for English Jobs Germany.",
+  "scripts": {
+    "dev": "wxt",
+    "build": "wxt build",
+    "zip": "wxt zip",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "postinstall": "wxt prepare"
+  },
+  "devDependencies": {
+    "@types/chrome": "0.0.287",
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "typescript": "5.7.2",
+    "vitest": "2.1.9",
+    "wxt": "0.19.19"
+  },
+  "dependencies": {
+    "@wxt-dev/module-react": "^1.1.3",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  }
+}

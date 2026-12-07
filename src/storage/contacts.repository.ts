@@ -1,0 +1,79 @@
+import type { Contact, ContactStatus } from '../shared/outreach.types';
+import { loadValue, saveValue, STORAGE_KEYS } from './storageKeys';
+
+type ContactsById = Record<string, Contact>;
+
+export async function loadContacts(): Promise<Contact[]> {
+  const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
+  return Object.values(contactsById).sort((first, second) => second.draftedAt - first.draftedAt);
+}
+
+export async function findContact(contactId: string): Promise<Contact | undefined> {
+  const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
+  return contactsById[contactId];
+}
+
+/** Creates the contact on the first draft; later drafts only refresh what the AI read. */
+export async function saveDraftedContact(draft: Omit<Contact, 'status' | 'draftedAt' | 'followUpCount'>): Promise<Contact> {
+  const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
+  const existing = contactsById[draft.id];
+  const contact: Contact = existing
+    ? { ...existing, ...pickDefined(draft) }
+    : { ...draft, status: 'drafted', draftedAt: Date.now(), followUpCount: 0 };
+  contactsById[draft.id] = contact;
+  await saveValue(STORAGE_KEYS.CONTACTS, contactsById);
+  return contact;
+}
+
+/** You pressed Send: the first send keeps its text for later follow-ups; later sends count as follow-ups. */
+export async function markContactSent(contactId: string, sentText: string): Promise<Contact | undefined> {
+  const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
+  const contact = contactsById[contactId];
+  if (!contact) return undefined;
+  // A follow-up when we sent before, or when you wrote to them before the extension (earlier chat kept).
+  const isFollowUp = Boolean(contact.sentAt || contact.firstMessage);
+  contactsById[contactId] = {
+    ...contact,
+    status: contact.status === 'drafted' ? 'sent' : contact.status,
+    sentAt: Date.now(),
+    firstMessage: contact.firstMessage ?? sentText,
+    followUpCount: contact.followUpCount + (isFollowUp ? 1 : 0),
+  };
+  await saveValue(STORAGE_KEYS.CONTACTS, contactsById);
+  return contactsById[contactId];
+}
+
+export async function updateContact(
+  contactId: string,
+  changes: { status?: ContactStatus; note?: string },
+): Promise<Contact | undefined> {
+  const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
+  const contact = contactsById[contactId];
+  if (!contact) return undefined;
+  contactsById[contactId] = { ...contact, ...pickDefined(changes) };
+  await saveValue(STORAGE_KEYS.CONTACTS, contactsById);
+  return contactsById[contactId];
+}
+
+export async function deleteContact(contactId: string): Promise<void> {
+  const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
+  delete contactsById[contactId];
+  await saveValue(STORAGE_KEYS.CONTACTS, contactsById);
+}
+
+function pickDefined<TObject extends object>(source: TObject): Partial<TObject> {
+  return Object.fromEntries(Object.entries(source).filter(([, value]) => value !== undefined && value !== '')) as Partial<TObject>;
+}
+
+/** One write for many people, so a bulk change never loses an edit to a race. */
+export async function updateContacts(contactIds: string[], changes: { status?: ContactStatus }): Promise<void> {
+  const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
+  for (const contactId of contactIds) if (contactsById[contactId]) contactsById[contactId] = { ...contactsById[contactId], ...pickDefined(changes) };
+  await saveValue(STORAGE_KEYS.CONTACTS, contactsById);
+}
+
+export async function deleteContacts(contactIds: string[]): Promise<void> {
+  const contactsById = await loadValue<ContactsById>(STORAGE_KEYS.CONTACTS, {});
+  for (const contactId of contactIds) delete contactsById[contactId];
+  await saveValue(STORAGE_KEYS.CONTACTS, contactsById);
+}
